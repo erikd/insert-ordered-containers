@@ -1,25 +1,7 @@
 packages:
-  .
+  insert-ordered-containers
   insert-ordered-containers-lens
   insert-ordered-containers-optics
 
 tests: True
 test-show-details: direct
-
--- cabal-allow-newer
-if impl (ghc >= 9.14)
-  allow-newer:
-    , aeson:QuickCheck
-    , aeson:containers
-    , aeson:semialign
-    , aeson:template-haskell
-    , aeson:uuid-types
-    , binary:containers
-    , indexed-traversable:base
-    , indexed-traversable:containers
-    , indexed-traversable-instances:base
-    , insert-ordered-containers:aeson
-    , semialign:base
-    , semialign:containers
-    , these:base
-    , uuid-types:template-haskell
