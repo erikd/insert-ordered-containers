@@ -1,3 +1,10 @@
+- 0.4
+    - Lens and Opticd support moved to separate packages,
+    - Numerous bug fixes around maintaining ordering.
+    - New Ord instances.
+    - Performance improvements.
+    - Strictness improvements.
+
 - 0.3.0.1
     - Fix quadratic behavior in traverseWithKey/for
 
