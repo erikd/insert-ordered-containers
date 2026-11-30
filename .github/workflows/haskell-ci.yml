@@ -188,7 +188,7 @@ jobs:
       - name: initial cabal.project for sdist
         run: |
           touch cabal.project
-          echo "packages: $GITHUB_WORKSPACE/source/." >> cabal.project
+          echo "packages: $GITHUB_WORKSPACE/source/insert-ordered-containers" >> cabal.project
           echo "packages: $GITHUB_WORKSPACE/source/insert-ordered-containers-lens" >> cabal.project
           echo "packages: $GITHUB_WORKSPACE/source/insert-ordered-containers-optics" >> cabal.project
           cat cabal.project
