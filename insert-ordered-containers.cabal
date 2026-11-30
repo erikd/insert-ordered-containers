@@ -75,6 +75,7 @@ test-suite ins-ord-containers-tests
     , aeson
     , base
     , base-compat
+    , ghc-heap
     , hashable
     , indexed-traversable
     , insert-ordered-containers

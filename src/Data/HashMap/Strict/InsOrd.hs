@@ -408,7 +408,7 @@ unionWithKey f (InsOrdHashMap i a) (InsOrdHashMap j b) =
     -- the threshold is arbitrary, it meant to amortise need for packing of indices
     mk | i > 0xfffff || j >= 0xfffff = fromHashMapP
        | otherwise                   = InsOrdHashMap (i + j)
-    b' = fmap (incPK i) b
+    b' = HashMap.map (incPK i) b
     f' k (P ii x) (P _ y) = P ii (f k x y)
 
 union
@@ -639,7 +639,7 @@ fromHashMap m = case numberWith P m of
     (n, m') -> InsOrdHashMap n m'
 
 toHashMap :: InsOrdHashMap k v -> HashMap k v
-toHashMap (InsOrdHashMap _ m) = fmap getPV m
+toHashMap (InsOrdHashMap _ m) = HashMap.map getPV m
 
 -------------------------------------------------------------------------------
 -- Internal

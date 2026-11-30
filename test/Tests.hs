@@ -13,6 +13,9 @@ import Data.List               (nub)
 import Data.Maybe              (fromMaybe)
 import Data.Traversable        (foldMapDefault)
 import Data.Word               (Word8)
+import GHC.Exts.Heap
+       (GenClosure (..), allClosures, asBox, getBoxedClosureData)
+import System.Mem              (performMajorGC)
 import Text.Read               (readMaybe)
 
 import qualified Data.Aeson                 as Aeson
@@ -63,6 +66,12 @@ main = defaultMain $ testGroup "tests"
         [ testProperty "map" $ mapStrict
         , testProperty "unorderedTraverse" $ unorderedTraverseStrict
         , testProperty "fromHashMap" $ fromHashMapStrict
+        ]
+    , testGroup "No thunks stored"
+        [ testProperty "InsOrdHashMap operations" $ opNoThunks
+        , testProperty "unionWith" $ unionWithNoThunks
+        , testProperty "toHashMap" $ toHashMapNoThunks
+        , testProperty "InsOrdHashSet union" $ setUnionNoThunks
         ]
     , testGroup "Regressions"
         [ testProperty "issue 10: union overflow" $ issue10
@@ -326,6 +335,44 @@ traverseWithKeyOrder op =
 -------------------------------------------------------------------------------
 -- Value strictness
 -------------------------------------------------------------------------------
+
+-- | Evaluate the value to WHNF and check that no thunk is reachable from it.
+--
+-- Some thunks can't be detected with 'undefined', for example a thunk around
+-- an already evaluated value, so this inspects the heap instead.
+noThunks :: a -> Property
+noThunks x = ioProperty $ do
+    _ <- evaluate x
+    -- Remove the indirections left behind by evaluated thunks.
+    performMajorGC
+    go (100000 :: Int) [asBox x]
+  where
+    go _ [] = return (property True)
+    go 0 _  = return (counterexample "heap walk limit reached" False)
+    go n (b : bs) = do
+        c <- getBoxedClosureData b
+        case c of
+            ThunkClosure {}    -> found "THUNK"
+            APClosure {}       -> found "AP"
+            APStackClosure {}  -> found "AP_STACK"
+            SelectorClosure {} -> found "THUNK_SELECTOR"
+            BlackholeClosure { indirectee = b' } -> go (n - 1) (b' : bs)
+            IndClosure { indirectee = b' }       -> go (n - 1) (b' : bs)
+            _ -> go (n - 1) (allClosures c ++ bs)
+
+    found kind = return (counterexample ("thunk found: " ++ kind) False)
+
+opNoThunks :: Operation Word8 Int -> Property
+opNoThunks op = noThunks (evalOpInsOrd op)
+
+unionWithNoThunks :: [(Word8, Int)] -> [(Word8, Int)] -> Property
+unionWithNoThunks a b = noThunks (InsOrd.unionWith (+) (InsOrd.fromList a) (InsOrd.fromList b))
+
+toHashMapNoThunks :: Operation Word8 Int -> Property
+toHashMapNoThunks op = noThunks (InsOrd.toHashMap (evalOpInsOrd op))
+
+setUnionNoThunks :: [Word8] -> [Word8] -> Property
+setUnionNoThunks a b = noThunks (InsOrdSet.union (InsOrdSet.fromList a) (InsOrdSet.fromList b))
 
 -- | Evaluating the map to WHNF evaluates its values.
 forcesValues :: InsOrd.InsOrdHashMap k v -> Property
