@@ -221,7 +221,7 @@ union (InsOrdHashSet i a) (InsOrdHashSet j b) =
     mk | i >= 0xfffff || j >= 0xfffff = fromHashMapInt
        | otherwise                    = InsOrdHashSet (i + j)
 
-    b' = fmap (+ i) b
+    b' = HashMap.map (+ i) b
 
 -------------------------------------------------------------------------------
 -- Transformations
